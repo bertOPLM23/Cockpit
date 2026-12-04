@@ -12,7 +12,7 @@ Les règles d'interface et de style sont dans `CLAUDE.md`.
 | 2 | Script du Worker : `/api/health`, puis `/api/today` qui renvoie le même JSON factice ; Cloudflare Access devant le domaine | à faire |
 | 3 | Planning réel : décompte, planning du jour, « Ce qui m'attend », lus dans « Ma semaine · Synchro Apple » | à faire |
 | 4 | Coches : table `cockpit_checks`, route qui coche/décoche, mise à jour immédiate | à faire |
-| 5 | Avancement par matière (Notion « Lock In ») et compteur de cartes (« rev. ») | à faire |
+| 5 | Avancement par matière (Notion « Lock In ») et compteur de cartes (« rev. »), avec la page temporaire de calcul de l'identifiant d'espace | à faire |
 | 6 | Finitions : ajout à l'écran d'accueil (PWA), dernière version hors ligne, états vides et erreurs | à faire |
 
 Chaque tranche fait l'objet d'une PR. Aucune migration Supabase n'est appliquée sans validation.
@@ -124,8 +124,8 @@ Site « Mes révisions » : https://revision-id.pages.dev, code dans `bertOPLM23
     toutes les cartes déjà vues (`d` présent) des paquets concernés par l'examen.
 - Affichage : un compteur discret et un petit lien vers le site, jamais les cartes.
 
-**Espace à utiliser — choix en attente.** Espaces actifs (`revis_node`, paquets supprimés exclus,
-relevé du 04/12/2026) :
+**Espace à utiliser : `08aea2ff…` (choix provisoire, à confirmer à la tranche 5).**
+Espaces actifs (`revis_node`, paquets supprimés exclus, relevé du 04/12/2026) :
 
 | Espace (début de l'identifiant) | Cartes | Déjà vues | À revoir aujourd'hui | Dernière modification |
 |---|---|---|---|---|
@@ -134,6 +134,18 @@ relevé du 04/12/2026) :
 | `bde7770f…` | 58 | 3 | 3 | 24/10/2026 |
 
 Les autres espaces n'existent que dans l'ancienne table `revis_sync`, qui n'est plus utilisée.
+
+**Confirmation à la tranche 5 : page temporaire de calcul.**
+- Une page statique à part (par exemple `public/hash.html`), qui calcule dans le navigateur le
+  SHA-256 de `"revis:" + code` avec `crypto.subtle.digest` et l'affiche, pour comparer ses
+  8 premiers caractères à `08aea2ff`.
+- Rien n'est envoyé : aucun `fetch`, aucun formulaire soumis, rien dans `localStorage`
+  ni dans l'URL ; le champ du code est de type mot de passe, sans saisie automatique.
+- L'utilisateur copie le résultat dans le secret `REV_CODE_HASH` du Worker, puis supprime la page
+  dans une PR dédiée.
+
+**Règle : ce dépôt ne contient jamais l'identifiant d'espace complet** (64 caractères), ni
+aucun code de synchro ; seulement le préfixe de 8 caractères.
 
 ## Interdits rappelés
 - Ne créer aucun projet Supabase ; ne modifier aucune table existante ; rien n'est écrit dans « rev. ».

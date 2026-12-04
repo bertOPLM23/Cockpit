@@ -62,6 +62,8 @@ On coche le créneau entier, indépendamment de la case « fait » de l'app Ma s
   Cloudflare. Ne jamais les demander dans la conversation, ne jamais les écrire dans le dépôt
   (ni dans le code, ni dans `wrangler.jsonc`, ni dans un fichier d'exemple avec de vraies valeurs).
 - `.dev.vars` (secrets locaux pour `wrangler dev`) est ignoré par git.
+- L'identifiant d'espace de « rev. » (64 caractères) est un secret : le dépôt n'en contient
+  que le préfixe de 8 caractères (`08aea2ff…`), jamais la valeur complète ni le code de synchro.
 
 ## Interface
 
