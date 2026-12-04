@@ -3,6 +3,8 @@
 Tableau de bord personnel de révision : décompte avant l'examen, planning du jour,
 avancement par matière, compteur de cartes, semaine suivante.
 
+Tranches, architecture détaillée et décisions validées : voir `PLAN.md`.
+
 ## Déploiement
 
 - Worker Cloudflare nommé `cockpit`, relié à ce dépôt.
@@ -19,7 +21,7 @@ iPad / Mac / iPhone ──► Worker « cockpit » (derrière Cloudflare Access)
                          └─ /api/*   → script du Worker (JS simple, fetch, aucun SDK)
                                ├─ Supabase « Ma semaine · Synchro Apple » : lecture de events, kv ;
                                │     lecture/écriture des seules tables cockpit_*
-                               ├─ Supabase « rev. » : lecture seule (tables revis_*)
+                               ├─ Supabase « rev. » : lecture seule, via revis_n_ver / revis_n_pull
                                └─ Notion : lecture seule de la page « Lock In » (avancement par matière)
 ```
 
@@ -39,13 +41,18 @@ iPad / Mac / iPhone ──► Worker « cockpit » (derrière Cloudflare Access)
 
 Calendriers retenus : EDT, Personnel, Planning, Partiel, Tutorat, Uni, rappels, app Ma semaine.
 **Exclure le calendrier BU** (et tout calendrier non listé).
+Les rappels sont laissés de côté jusqu'après l'examen (ils ne sont pas synchronisés).
+Le calendrier Planning est vide dans `events` : ses créneaux sont dans `kv` (`col = 'plan2'`).
+On coche le créneau entier, indépendamment de la case « fait » de l'app Ma semaine.
 
 ### Règles Supabase
 
 - Ne jamais créer de projet Supabase.
 - Dans « Ma semaine · Synchro Apple », ne créer ou modifier que des tables `cockpit_*` ;
   les tables existantes (`events`, `kv`, `cfg`, `outbox`, `sync_state`) sont en lecture seule.
-- « rev. » est en lecture seule.
+- « rev. » est en lecture seule : le Worker n'appelle que `revis_n_ver` puis `revis_n_pull`,
+  jamais une fonction d'écriture.
+- Ne pas modifier la synchro de Ma semaine.
 - Inspecter les tables existantes avant de proposer un schéma ; toute migration est validée
   par l'utilisateur avant d'être appliquée.
 
