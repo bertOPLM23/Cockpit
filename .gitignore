@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+# Secrets locaux pour `wrangler dev` : ne jamais committer.
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+.DS_Store
