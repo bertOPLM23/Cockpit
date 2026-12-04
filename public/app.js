@@ -1,5 +1,5 @@
-/* Cockpit — tranche 1 : interface statique alimentée par data.json (données factices).
-   Aucune clé, aucun appel externe : la page ne lit que son propre dossier. */
+/* Cockpit — la page lit /api/today (même domaine) ; à défaut, data.json (données factices).
+   Aucune clé, aucun appel externe : la page ne contacte jamais Notion ni Supabase. */
 (function () {
   'use strict';
   var TZ = 'Europe/Paris';
@@ -64,8 +64,8 @@
       var info = el('span', 'info');
       info.appendChild(el('span', 't', it.title));
       var sub = el('span', 'sub');
-      sub.appendChild(el('span', 'dot s-' + it.subject));
-      sub.appendChild(document.createTextNode(subjectName(it.subject)));
+      if (it.subject) sub.appendChild(el('span', 'dot s-' + it.subject));
+      sub.appendChild(document.createTextNode(itemLabel(it)));
       info.appendChild(sub);
       b.appendChild(info);
       b.appendChild(el('span', 'pill', 'Prochain'));
@@ -83,11 +83,12 @@
     var nx = nextIdx >= 0 ? state.today[nextIdx] : null;
     $('next-time').textContent = nx ? nx.time : '–';
     $('next-title').textContent = nx ? nx.title : 'Tout est fait';
-    $('next-sub').textContent = nx ? subjectName(nx.subject) : 'Journée terminée';
-    $('next-dot').className = 'dot' + (nx ? ' s-' + nx.subject : '');
+    $('next-sub').textContent = nx ? itemLabel(nx) : 'Journée terminée';
+    $('next-dot').className = 'dot' + (nx && nx.subject ? ' s-' + nx.subject : '');
   }
 
   var names = {};
+  function itemLabel(it) { return it.label || subjectName(it.subject); }
   function subjectName(k) { return names[k] || (k === 'tut' ? 'Tutorat' : k); }
 
   function progress(list) {
@@ -134,24 +135,30 @@
     var now = new Date();
     header(now);
     countdown(now, data.examDate);
-    progress(data.subjects);        // avant la liste : renseigne les noms de matières
+    progress(data.subjects || []);  // avant la liste : renseigne les noms de matières
+    $('prog-sec').hidden = !(data.subjects && data.subjects.length);
     state.today = data.today.map(function (x) { return Object.assign({}, x); });
     renderToday();
-    $('cards-n').textContent = String(data.cards.due);
-    $('cards-link').href = data.cards.url;
+    $('cards-sec').hidden = !data.cards;
+    if (data.cards) { $('cards-n').textContent = String(data.cards.due); $('cards-link').href = data.cards.url; }
+    $('demo').hidden = data.mode !== 'demo';
     week(now, data.nextWeek);
     $('error').hidden = true;
     introPlayed = false; // le décompte ne défile qu'une fois
   }
 
-  function load() {
-    return fetch('data.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  function get(url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function load(fresh) {
+    // /api/today d'abord ; en cas d'échec, données factices statiques (pages servies sans Worker).
+    return get('/api/today' + (fresh === true ? '?refresh=1' : ''))
+      .catch(function () { return get('data.json').then(function (d) { d.mode = 'demo'; return d; }); })
       .then(render)
       .catch(function () { $('error').hidden = false; });
   }
 
-  $('refresh').addEventListener('click', load);
+  $('refresh').addEventListener('click', function () { load(true); });
   header(new Date());
   load();
 })();

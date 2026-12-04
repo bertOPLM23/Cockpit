@@ -1,5 +1,5 @@
 {
-  "_note": "Données factices de la tranche 1. Remplacées par /api/today à la tranche 2.",
+  "_note": "Données factices : repli si /api/today est injoignable (page servie sans Worker).",
   "examDate": "2026-12-16",
   "today": [
     { "id": "t1", "time": "08:30", "title": "Révision d’anatomie", "subject": "ana", "done": true },

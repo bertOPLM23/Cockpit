@@ -176,3 +176,4 @@ h2{font-size:28px;font-weight:700;letter-spacing:.01em}
   .box.pop{animation:none}
   .btn:active,.row:active{transform:none}
 }
+[hidden]{display:none!important}

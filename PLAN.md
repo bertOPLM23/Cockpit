@@ -8,9 +8,9 @@ Les règles d'interface et de style sont dans `CLAUDE.md`.
 | # | Contenu | État |
 |---|---|---|
 | 0 | Squelette déployable : `wrangler.jsonc`, `public/index.html`, `CLAUDE.md`, `PLAN.md` | PR n°1 |
-| 1 | Interface statique en style Verre, données factices en JSON (iPad paysage, Mac, iPhone portrait, clair/sombre, animations) | à faire |
-| 2 | Script du Worker : `/api/health`, puis `/api/today` qui renvoie le même JSON factice ; Cloudflare Access devant le domaine | à faire |
-| 3 | Planning réel : décompte, planning du jour, « Ce qui m'attend », lus dans « Ma semaine · Synchro Apple » | à faire |
+| 1 | Interface statique en style Verre, données factices en JSON (iPad paysage, Mac, iPhone portrait, clair/sombre, animations) | fait (PR n°2) |
+| 2 | Script du Worker : `/api/health`, puis `/api/today` qui renvoie le même JSON factice ; Cloudflare Access devant le domaine | PR n°3 (Access à configurer par l'utilisateur) |
+| 3 | Planning réel : décompte, planning du jour, « Ce qui m'attend », lus dans « Ma semaine · Synchro Apple » | PR n°3 (avec la tranche 2) |
 | 4 | Coches : table `cockpit_checks`, route qui coche/décoche, mise à jour immédiate | à faire |
 | 5 | Avancement par matière (Notion « Lock In ») et compteur de cartes (« rev. »), avec la page temporaire de calcul de l'identifiant d'espace | à faire |
 | 6 | Finitions : ajout à l'écran d'accueil (PWA), dernière version hors ligne, états vides et erreurs | à faire |
@@ -44,7 +44,23 @@ Secrets, saisis par l'utilisateur dans Cloudflare (jamais dans le dépôt ni dan
 |---|---|
 | `SEMAINE_SUPABASE_KEY` | clé secrète du projet « Ma semaine · Synchro Apple » |
 | `REV_CODE_HASH` | identifiant d'espace de « rev. » (il donne accès à l'espace : à traiter comme un secret) |
-| `NOTION_TOKEN` | jeton de l'intégration Notion |
+| `NOTION_TOKEN` | jeton de l'intégration Notion (tranche 5) |
+| `ACCESS_TEAM_DOMAIN` | nom d'équipe Cloudflare Access (`xxx.cloudflareaccess.com`), tranche 2 |
+| `ACCESS_AUD` | « Application Audience (AUD) Tag » de l'application Access, tranche 2 |
+
+### Mode factice et sûreté (tranches 2 et 3)
+- `/api/today` ne renvoie des données réelles que si `SEMAINE_SUPABASE_KEY`, `ACCESS_TEAM_DOMAIN`
+  et `ACCESS_AUD` sont renseignés **et** que la requête porte un jeton Cloudflare Access valide
+  (signature, expiration, émetteur, AUD vérifiés dans le Worker). Sinon : données factices
+  (`mode: "demo"`, bandeau « Données factices » dans la page).
+- Les secrets peuvent donc être saisis sans risque avant Access : rien de réel ne sort sans jeton.
+- `/api/health` renvoie seulement `{"ok":true}`.
+- Tranche 3 : `subjects` vide et `cards` nul tant que la tranche 5 n'est pas faite (la page masque
+  ces blocs) ; coches non enregistrées (tranche 4).
+- Limites connues, à vérifier avec des données réelles : les créneaux répétitifs de `plan2`
+  (`rep = true`) sont ignorés (format de répétition non observé, aucun actuellement) ; la clé
+  `ign` (une chaîne JSON `{"cal|titre|ms~cal|titre|ms": 1}`) ressemble à des conflits ignorés
+  entre deux événements, pas à des doublons : elle n'est pas appliquée.
 
 Variables non secrètes dans `wrangler.jsonc` : URL des deux projets Supabase, clé publique de
 « rev. » (déjà publique dans le site « Mes révisions »), identifiant de la page Notion, date d'examen.
