@@ -12,12 +12,13 @@ Tranches, architecture détaillée et décisions validées : voir `PLAN.md`.
   pas de bundler, pas de framework, HTML/CSS/JS simples.
 - `wrangler.jsonc` à la racine ; fichiers statiques dans `public/`.
 - Vérifier une modification de configuration avec `npx wrangler deploy --dry-run`.
+- Tests sans dépendance : `node --test test/cockpit.test.mjs`.
 
 ## Architecture
 
 ```
-iPad / Mac / iPhone ──► Worker « cockpit » (derrière Cloudflare Access)
-                         ├─ /        → public/ (HTML, CSS, JS)
+iPad / Mac / iPhone ──► Worker « cockpit » (données réelles seulement avec le cookie de session)
+                         ├─ /        → public/ (HTML, CSS, JS ; /connexion ; /hash, page temporaire)
                          └─ /api/*   → script du Worker (JS simple, fetch, aucun SDK)
                                ├─ Supabase « Ma semaine · Synchro Apple » : lecture de events, kv ;
                                │     lecture/écriture des seules tables cockpit_*
@@ -26,7 +27,14 @@ iPad / Mac / iPhone ──► Worker « cockpit » (derrière Cloudflare Access)
 ```
 
 - La page n'appelle jamais Notion ni Supabase directement et ne contient aucune clé.
-- Accès protégé par Cloudflare Access devant tout le domaine.
+- Pas de Cloudflare Access (il demande une carte bancaire). Accès par mot de passe : le Worker ne
+  sert des données réelles que si la requête porte un cookie de session valide, obtenu en saisissant
+  le secret `APP_PASSWORD` sur `/connexion`. Sinon : données factices. `/api/health` ne révèle rien.
+- Cookie `__Host-cockpit` : HttpOnly, Secure, SameSite=Strict, signé (HMAC, clé dérivée de
+  `APP_PASSWORD`), valable 180 jours et renouvelé à l'usage. Changer `APP_PASSWORD` déconnecte tout.
+- Comparaison du mot de passe à temps constant ; essais limités par IP **en mémoire** (approximatif,
+  sans stockage partagé : voir PLAN.md). La vraie protection est un mot de passe long et unique.
+- Écritures (`POST /api/check`) : session valide + en-tête `Origin` identique + élément du jour connu.
 
 ### Sources de données
 
@@ -37,7 +45,7 @@ iPad / Mac / iPhone ──► Worker « cockpit » (derrière Cloudflare Access)
 | Ce qui m'attend | Même source, semaine suivante |
 | Avancement par matière | Notion, page « Lock In » (intégration créée par l'utilisateur) |
 | Cartes à réviser | Supabase « rev. », tables `revis_*`, lecture seule ; compteur seulement, jamais les cartes |
-| Coches | Nouvelles tables préfixées `cockpit_` dans « Ma semaine · Synchro Apple » |
+| Coches | Table `cockpit_checks` dans « Ma semaine · Synchro Apple » (migration dans `migrations/`, appliquée seulement après validation) |
 
 Calendriers retenus : EDT, Personnel, Planning, Partiel, Tutorat, Uni, rappels, app Ma semaine.
 **Exclure le calendrier BU** (et tout calendrier non listé).
@@ -58,9 +66,11 @@ On coche le créneau entier, indépendamment de la case « fait » de l'app Ma s
 
 ## Secrets
 
-- Jeton Notion et clés Supabase : **secrets du Worker**, saisis par l'utilisateur dans
+- Mot de passe (`APP_PASSWORD`), jeton Notion, clés Supabase, identifiants (page Notion, URL de
+  « rev. », identifiant d'espace) : **secrets du Worker**, saisis par l'utilisateur dans
   Cloudflare. Ne jamais les demander dans la conversation, ne jamais les écrire dans le dépôt
   (ni dans le code, ni dans `wrangler.jsonc`, ni dans un fichier d'exemple avec de vraies valeurs).
+  Liste et noms exacts : PLAN.md.
 - `.dev.vars` (secrets locaux pour `wrangler dev`) est ignoré par git.
 - L'identifiant d'espace de « rev. » (64 caractères) est un secret : le dépôt n'en contient
   que le préfixe de 8 caractères (`08aea2ff…`), jamais la valeur complète ni le code de synchro.

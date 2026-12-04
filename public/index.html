@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#E9EEFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0D1A" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cockpit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Cockpit</title>
 <script>
 /* Entrée animée : uniquement à la première ouverture de la journée (Europe/Paris). */
@@ -48,7 +56,7 @@
         <h2 id="h-plan">Aujourd’hui</h2>
         <span class="chip" id="plan-count"></span>
       </div>
-      <div class="rows" id="rows"></div>
+      <div class="rows" id="rows" aria-busy="true"><p class="empty">Chargement…</p></div>
     </section>
 
     <section class="g next" aria-label="Prochaine tâche">
@@ -66,7 +74,7 @@
 
   <section class="g cards" id="cards-sec" aria-label="Cartes à réviser">
     <p class="cards-n" id="cards-n">–</p>
-    <p class="cards-l">cartes à réviser</p>
+    <p class="cards-l" id="cards-l">cartes à réviser</p>
     <a class="lnk" id="cards-link" href="https://revision-id.pages.dev" target="_blank" rel="noopener noreferrer">Ouvrir Mes révisions
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </a>
@@ -77,9 +85,18 @@
     <div class="wk-grid" id="wk"></div>
   </section>
 
-  <p class="error" id="demo" role="status" hidden>Données factices : aucune donnée réelle n’est affichée.</p>
-  <p class="error" id="error" role="status" hidden>Les données n’ont pas pu être chargées.</p>
+  <p class="note" id="demo" role="status" hidden>Données factices : aucune donnée réelle n’est affichée. <a class="inl" href="/connexion">Se connecter</a></p>
+  <p class="note" id="offline" role="status" hidden></p>
+  <p class="note" id="notice" role="status" hidden></p>
+  <div class="note" id="error" role="alert" hidden>
+    <span id="error-text">Les données n’ont pas pu être chargées.</span>
+    <button type="button" class="btn small" id="retry">Réessayer</button>
+  </div>
+  <p class="foot"><button type="button" class="inl" id="logout" hidden>Se déconnecter</button></p>
 </main>
 <script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+</script>
 </body>
 </html>
