@@ -1,0 +1,18 @@
+// Configuration du Worker Cloudflare « cockpit ».
+// Déploiement : `npx wrangler deploy` depuis main, sans étape de build.
+// Les secrets (jeton Notion, clés Supabase) sont saisis dans le tableau de bord
+// Cloudflare et ne figurent jamais dans ce dépôt.
+{
+  "name": "cockpit",
+  "compatibility_date": "2026-12-01",
+
+  // Tranche 0 : uniquement des fichiers statiques, servis depuis public/.
+  // Le script du Worker (`main`) et les routes /api/* arrivent à la tranche 2.
+  "assets": {
+    "directory": "./public"
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}
