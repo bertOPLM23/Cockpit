@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#E9EEFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0D1A" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Connexion · Cockpit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="solo">
+  <form class="g card" method="post" action="/api/login" autocomplete="on">
+    <h1>Cockpit</h1>
+    <p>Saisis le mot de passe pour afficher tes vraies données. Il n’est demandé qu’une fois sur cet appareil.</p>
+    <input type="text" name="username" value="cockpit" autocomplete="username" hidden>
+    <input class="fld" type="password" name="password" id="pw" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe" required maxlength="256" autofocus>
+    <p class="msg" id="msg" role="alert" hidden></p>
+    <button class="go" type="submit">Se connecter</button>
+    <a class="inl" href="/">Voir les données factices</a>
+  </form>
+</main>
+<script src="connexion.js"></script>
+</body>
+</html>

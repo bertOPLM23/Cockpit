@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Calcul de l’identifiant · Cockpit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="solo">
+  <div class="g card">
+    <h1>Identifiant d’espace</h1>
+    <p>Page temporaire. Saisis ton code de synchronisation de « Mes révisions » : l’identifiant est calculé ici, dans ton navigateur. Rien n’est envoyé, enregistré ni mis dans l’adresse de la page.</p>
+    <input class="fld" type="password" id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Code de synchronisation" placeholder="Code de synchronisation">
+    <button class="go" type="button" id="calc">Calculer</button>
+    <div id="out" hidden>
+      <p id="verdict"></p>
+      <p class="mono" id="res"></p>
+      <button class="go" type="button" id="copy">Copier l’identifiant</button>
+    </div>
+  </div>
+</main>
+<script src="hash.js"></script>
+</body>
+</html>

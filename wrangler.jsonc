@@ -1,7 +1,7 @@
 // Configuration du Worker Cloudflare « cockpit ».
 // Déploiement : `npx wrangler deploy` depuis main, sans étape de build.
-// Les secrets (clé Supabase, accès Cloudflare Access, jeton Notion) sont saisis
-// dans le tableau de bord Cloudflare et ne figurent jamais dans ce dépôt.
+// Les secrets (APP_PASSWORD, clés Supabase, jeton Notion, identifiants…) sont saisis
+// dans le tableau de bord Cloudflare et ne figurent jamais dans ce dépôt (voir PLAN.md).
 {
   "name": "cockpit",
   "main": "src/worker.js",

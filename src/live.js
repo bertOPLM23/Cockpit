@@ -23,14 +23,31 @@ function dayOfWeek(date) { const a = date.split('-').map(Number); return new Dat
 // Lundi de la semaine suivante (si on est dimanche : demain), comme la page.
 export function nextMonday(today) { const d = dayOfWeek(today); return addDays(today, d === 0 ? 1 : 8 - d); }
 
-async function rest(env, path) {
+function baseHeaders(env) {
   const key = String(env.SEMAINE_SUPABASE_KEY).trim();
   const headers = { apikey: key, Accept: 'application/json' };
   if (key.indexOf('eyJ') === 0) headers.Authorization = 'Bearer ' + key; // ancienne clé au format JWT
-  const base = String(env.SEMAINE_SUPABASE_URL).replace(/\/+$/, '');
-  const r = await fetch(base + '/rest/v1/' + path, { method: 'GET', headers: headers });
+  return headers;
+}
+function baseUrl(env) { return String(env.SEMAINE_SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/'; }
+
+async function rest(env, path) {
+  const r = await fetch(baseUrl(env) + path, { method: 'GET', headers: baseHeaders(env) });
   if (!r.ok) throw new Error('supabase ' + r.status);
   return r.json();
+}
+
+// Seule écriture permise : les tables cockpit_*. Les tables existantes de
+// « Ma semaine · Synchro Apple » restent en lecture seule (garde-fou ici).
+async function restWrite(env, method, table, query, body, prefer) {
+  if (!/^cockpit_[a-z_]+$/.test(table)) throw new Error('table interdite');
+  const headers = Object.assign({}, baseHeaders(env));
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (prefer) headers.Prefer = prefer;
+  const r = await fetch(baseUrl(env) + table + (query ? '?' + query : ''), {
+    method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error('supabase ' + r.status);
 }
 
 // Créneaux (date de début incluse, date de fin exclue) -> éléments normalisés.
@@ -46,7 +63,7 @@ async function itemsBetween(env, from, to) {
     if (CALENDARS.indexOf(ev.cal) === -1) return; // ceinture et bretelles
     const sub = ev.cal === 'Tutorat' ? 'tut' : null;
     out.push({
-      id: 'event:' + ev.uid + (ev.rid ? ':' + ev.rid : ''),
+      id: 'event:' + ev.uid + (ev.rid ? ':' + ev.rid : ''), source: 'event', key: ev.uid, recurring: !!ev.rid,
       date: ev.s.slice(0, 10), time: ev.allday ? '' : ev.s.slice(11, 16), allday: !!ev.allday,
       title: ev.title || '(sans titre)', subject: sub, label: sub ? SUBJECT_NAME[sub] : ev.cal,
       s: ev.s, e: ev.e
@@ -60,7 +77,7 @@ async function itemsBetween(env, from, to) {
     if (day < from || day >= to) return;
     const sub = SUBJECT_KEY[d.k] || null;
     out.push({
-      id: 'plan:' + row.id, date: day, time: String(d.s).slice(11, 16), allday: false,
+      id: 'plan:' + row.id, source: 'plan', key: String(row.id), recurring: false, date: day, time: String(d.s).slice(11, 16), allday: false,
       title: d.title || '(sans titre)', subject: sub, label: sub ? SUBJECT_NAME[sub] : 'Planning', s: d.s, e: d.e || ''
     });
   });
@@ -70,7 +87,8 @@ async function itemsBetween(env, from, to) {
   return out;
 }
 
-export async function liveToday(env, now) {
+// Planning (sans les coches) : mis en cache par le Worker. `items` reste interne.
+export async function liveBase(env, now) {
   const today = parisDate(now);
   const monday = nextMonday(today);
   const [dayItems, weekItems] = await Promise.all([
@@ -79,15 +97,38 @@ export async function liveToday(env, now) {
   ]);
   const ms = function (date) { const a = date.split('-').map(Number); return Date.UTC(a[0], a[1] - 1, a[2]); };
   return {
+    date: today,
     examDate: String(env.EXAM_DATE || ''),
-    today: dayItems.filter(function (x) { return x.date === today; }).map(function (x) {
-      return { id: x.id, time: x.allday ? 'Journée' : x.time, title: x.title, subject: x.subject, label: x.label, done: false };
-    }),
-    // Tranches 4 et 5 : pas encore de coches, d'avancement ni de compteur réels.
-    subjects: [],
-    cards: null,
+    items: dayItems.filter(function (x) { return x.date === today; }),
     nextWeek: weekItems.map(function (x) {
       return { dayOffset: Math.round((ms(x.date) - ms(monday)) / 86400000), time: x.allday ? 'journée' : x.time, title: x.title };
     })
   };
+}
+
+// Occurrence : '' pour une tâche unique (elle reste cochée) ; la date du jour pour une
+// tâche récurrente (la coche repart à zéro à chaque répétition).
+export function occurrenceOf(item, date) { return item.recurring ? date : ''; }
+function checkKey(source, key, occ) { return source + '|' + key + '|' + occ; }
+
+// Identifiants des éléments du jour déjà cochés. Lève une erreur si la table est absente.
+export async function readChecks(env, items, date) {
+  const list = encodeURIComponent('("","' + date + '")');
+  const rows = await rest(env, 'cockpit_checks?select=source,item_key,occurrence&occurrence=in.' + list + '&limit=5000');
+  const have = new Set(rows.map(function (r) { return checkKey(r.source, r.item_key, r.occurrence); }));
+  const done = new Set();
+  items.forEach(function (it) { if (have.has(checkKey(it.source, it.key, occurrenceOf(it, date)))) done.add(it.id); });
+  return done;
+}
+
+export async function setCheck(env, item, date, done) {
+  const occ = occurrenceOf(item, date);
+  if (done) {
+    await restWrite(env, 'POST', 'cockpit_checks', 'on_conflict=source,item_key,occurrence',
+      { source: item.source, item_key: item.key, occurrence: occ }, 'resolution=ignore-duplicates,return=minimal');
+  } else {
+    await restWrite(env, 'DELETE', 'cockpit_checks',
+      'source=eq.' + encodeURIComponent(item.source) + '&item_key=eq.' + encodeURIComponent(item.key) +
+      '&occurrence=eq.' + encodeURIComponent(occ));
+  }
 }
